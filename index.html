@@ -1,0 +1,563 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>波台讀書會 2027 選書</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap">
+<style>
+/* Layout: the bookshelf. Every book is a spine whose thickness is its reading time; shelves are categories; tapping a spine pulls the book out as a sheet. Wall, walnut planks and cloth-bound spines are the whole visual language. */
+:root{
+  --wall:#E4E8E3; --wall-2:#D8DED7; --paper:#FBFBF8; --ink:#1D2320; --muted:#5E6862; --line:#CBD2CB;
+  --plank:#7A553A; --plank-hi:#9C7253; --plank-lo:#4E3423;
+  --spine-ink:#F6F3EC;
+  --story:#2F5AA8; --think:#8E3B6E; --know:#1F7A5C;
+  --ribbon:#C8962B; --tag:#FFFFFF; --tag-line:#B9B2A2; --star:#B07800; --ok:#1F7A5C; --warn:#A8521C;
+  --display:"Noto Serif TC","Songti TC",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --wall:#191C1B; --wall-2:#222624; --paper:#24282A; --ink:#ECEFEA; --muted:#A3ADA6; --line:#363C39;
+  --plank:#5A3E2A; --plank-hi:#76543A; --plank-lo:#2E2016; --spine-ink:#F6F3EC;
+  --story:#86A6E6; --think:#D78CBC; --know:#6CCCA6; --ribbon:#E2B44E; --tag:#F4F1E8; --tag-line:#8E8778; --star:#9A6A00; --ok:#6CCCA6; --warn:#EDA06C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --wall:#191C1B; --wall-2:#222624; --paper:#24282A; --ink:#ECEFEA; --muted:#A3ADA6; --line:#363C39;
+  --plank:#5A3E2A; --plank-hi:#76543A; --plank-lo:#2E2016; --spine-ink:#F6F3EC;
+  --story:#86A6E6; --think:#D78CBC; --know:#6CCCA6; --ribbon:#E2B44E; --tag:#F4F1E8; --tag-line:#8E8778; --star:#9A6A00; --ok:#6CCCA6; --warn:#EDA06C; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--wall)}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 120px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:2.1rem;font-weight:900;letter-spacing:.02em}
+h2{font-size:1.4rem;font-weight:900}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--ribbon);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:12px 20px;font-weight:700;background:var(--ink);color:var(--wall)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.go{background:var(--ok);color:var(--paper)}
+.c-story{--c:var(--story)} .c-think{--c:var(--think)} .c-know{--c:var(--know)}
+
+/* brand mark: three spines */
+.mark{display:inline-flex;align-items:flex-end;gap:2px;height:22px}
+.mark i{display:block;width:6px;border-radius:1px}
+.mark i:nth-child(1){height:18px;background:var(--story)} .mark i:nth-child(2){height:22px;width:8px;background:var(--think)} .mark i:nth-child(3){height:15px;background:var(--know);transform:rotate(8deg);transform-origin:bottom left}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--wall);border-bottom:1px solid var(--line)}
+.top .in{max-width:640px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.brand b{font-family:var(--display);font-weight:900;font-size:1.05rem;display:flex;gap:8px;align-items:flex-end}
+.me{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 12px;font-size:.85rem}
+.nav{display:flex;gap:4px;margin-top:4px}
+.nav button{border:0;background:none;padding:8px 10px 10px;font-size:.95rem;color:var(--muted);border-bottom:3px solid transparent}
+.nav button[aria-current="true"]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+
+/* ---------- the shelf ---------- */
+.shelf{--slot:178px;--plankh:12px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 3px;padding:6px 10px 0;border-radius:6px;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 var(--slot), var(--plank-hi) var(--slot) calc(var(--slot) + 2px), var(--plank) calc(var(--slot) + 2px) calc(var(--slot) + var(--plankh) - 2px), var(--plank-lo) calc(var(--slot) + var(--plankh) - 2px) calc(var(--slot) + var(--plankh))),
+    linear-gradient(to right, var(--wall-2), var(--wall) 12%, var(--wall) 88%, var(--wall-2));}
+.slot{height:var(--slot);margin-bottom:var(--plankh);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.spine{--sc:#555;position:relative;width:var(--w);height:var(--h);border:0;padding:12px 0 8px;border-radius:3px 3px 1px 1px;
+  background:linear-gradient(to right, rgba(0,0,0,.22), transparent 18%, rgba(255,255,255,.10) 45%, transparent 60%, rgba(0,0,0,.25)), var(--sc);
+  color:var(--spine-ink);display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  box-shadow:0 1px 0 rgba(0,0,0,.25);transform-origin:bottom center}
+.spine::before,.spine::after{content:"";position:absolute;left:3px;right:3px;height:2px;background:rgba(255,255,255,.35)}
+.spine::before{top:6px} .spine::after{bottom:22px}
+.spine .st{max-height:calc(var(--h) - 30px);overflow:hidden;writing-mode:vertical-rl;text-orientation:upright;font-family:var(--display);font-weight:900;font-size:var(--fs);letter-spacing:.06em;line-height:1;white-space:nowrap}
+.spine .tcy{text-combine-upright:all}
+.spine .sh{font-size:.62rem;font-weight:700;opacity:.85;letter-spacing:0}
+button.spine:hover{transform:translateY(-6px)}
+.spine.open{transform:translateY(-14px)}
+.spine .rib{position:absolute;bottom:calc(100% - 10px);right:4px;width:17px;padding:4px 0 9px;background:var(--tag);border:1px solid var(--tag-line);border-bottom:0;box-shadow:0 1px 3px rgba(0,0,0,.25);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 6px),0 100%);display:flex;flex-direction:column;align-items:center;gap:0;
+  font-size:11px;line-height:1.05;font-weight:900;color:var(--star)}
+.spine .rib.zero{color:var(--muted);font-family:var(--display);font-size:12px}
+.spine.mine{filter:grayscale(.9);opacity:.5}
+.spine.mine .lock{position:absolute;top:-2px;font-size:.7rem}
+.badge{font-family:var(--display);font-weight:900;font-size:.85rem;color:var(--ink);margin-bottom:4px;white-space:nowrap}
+.shelf.mini{--slot:96px;--plankh:8px;padding:4px 8px 0;gap:0 2px}
+.shelf.mini .spine{padding:6px 0 4px} .shelf.mini .spine::after{bottom:8px} .shelf.mini .sh{display:none}
+@media (prefers-reduced-motion: no-preference){.spine{transition:transform .2s ease}}
+.shelf.grid4{--slot:204px;display:grid;grid-template-columns:repeat(4,1fr);gap:0 4px}
+.shelf.grid4 .slot{width:100%}
+.mix{display:flex;height:14px;border-radius:4px;overflow:hidden;gap:2px;margin:4px 0 10px}
+.mix i{flex:1;background:var(--c)}
+.catsum{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.catsum:first-of-type{border-top:0}
+.catsum .num{font-family:var(--display);font-weight:900;font-size:1.5rem;color:var(--c);line-height:1;grid-row:span 2;text-align:center;min-width:3.2rem}
+.catsum .num small{display:block;font:700 .75rem var(--body);color:var(--c)}
+.catsum ul{list-style:none;margin:0;padding:0;font-size:.9rem;display:flex;flex-wrap:wrap;gap:2px 12px}
+.catsum ul span{color:var(--muted);font-size:.75rem}
+.catsum .gap{font-size:.78rem;font-weight:700;color:var(--warn)}
+.swap{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.swap li{list-style:none;display:flex;gap:8px;align-items:baseline;font-size:.9rem}
+.swap ul{margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.swap .tag{font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.swap .add{background:color-mix(in srgb, var(--ok) 18%, var(--paper));color:var(--ok)}
+.swap .drop{background:var(--wall);color:var(--muted)}
+.swap .sc{margin-left:auto;font-family:var(--display);font-weight:900;white-space:nowrap}
+.tienote{display:block;font-size:.78rem;font-weight:700;color:var(--warn)}
+.tiebox{border:1.5px solid var(--warn);background:color-mix(in srgb, var(--warn) 10%, var(--paper));border-radius:10px;padding:10px 12px;font-size:.9rem}
+.tielist{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}
+.tielist span{display:inline-flex;align-items:center;gap:6px}
+.tielist i{width:6px;height:18px;border-radius:1px;display:inline-block}
+.tielist em{font-style:normal;font-size:.75rem;color:var(--muted)}
+.cut{display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-weight:700;font-size:.9rem;color:var(--ink)}
+.cut::before,.cut::after{content:"";flex:1;height:0;border-top:2px dashed var(--line)}
+.badge.tied .rk{color:var(--warn)}
+.badge .rk{color:var(--muted);margin-right:3px}
+.shelflabel{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:2px 2px 6px}
+.shelflabel b{font-family:var(--display);font-weight:900;color:var(--c)}
+
+/* category tabs as brass label plates */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px}
+.tab{border:1.5px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 4px;display:flex;flex-direction:column;align-items:center}
+.tab b{font-family:var(--display);font-weight:900;font-size:1rem}
+.tab span{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.tab[aria-selected="true"]{border-color:var(--c);box-shadow:inset 0 -4px 0 var(--c)}
+.tab[aria-selected="true"] b{color:var(--c)}
+
+/* ---------- pulled-out book (sheet) ---------- */
+.scrim{position:fixed;inset:0;background:rgba(10,12,11,.45);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:88vh;overflow:auto;background:var(--paper);border-radius:18px 18px 0 0;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+.sheet .in{max-width:600px;margin:0 auto}
+@media (prefers-reduced-motion: no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
+.book{display:flex;flex-direction:column;gap:12px}
+.cover{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;padding-top:16px;position:sticky;top:0;background:var(--paper);padding-bottom:8px;z-index:1}
+.cover .edge{width:var(--w);height:78px;border-radius:3px;background:linear-gradient(to right, rgba(0,0,0,.22), transparent 18%, rgba(255,255,255,.10) 45%, transparent 60%, rgba(0,0,0,.25)), var(--sc)}
+.cover .tt{font-family:var(--display);font-weight:900;font-size:1.3rem;line-height:1.3}
+.cover .au{font-size:.85rem;color:var(--muted);line-height:1.4}
+.x{border:0;background:var(--wall);border-radius:50%;width:36px;height:36px;font-size:1.1rem}
+.facts{display:flex;gap:6px;flex-wrap:wrap}
+.fact{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;padding:3px 10px;border-radius:999px;background:var(--wall);color:var(--muted)}
+.fact b{color:var(--ink)} .fact svg{width:14px;height:14px}
+.sec{display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:start}
+.sec svg{width:18px;height:18px;margin-top:4px;color:var(--c)}
+.txt{font-size:.97rem}
+.links{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lk{display:inline-flex;align-items:center;gap:5px;font-size:.85rem;font-weight:700;text-decoration:none;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:38px}
+.lk svg{width:15px;height:15px} .lk.off{opacity:.35;pointer-events:none}
+.note{font-size:.75rem;color:var(--muted)}
+.rate{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rate button{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;min-height:56px}
+.rate .em{font-size:1.4rem;line-height:1.2;filter:grayscale(1);opacity:.55}
+.rate .tx{font-size:.74rem;color:var(--muted);white-space:nowrap}
+.rate button[aria-pressed="true"]{border-color:var(--ribbon);background:color-mix(in srgb, var(--ribbon) 16%, var(--paper))}
+.rate button[aria-pressed="true"] .em{filter:none;opacity:1}
+.rate button[aria-pressed="true"] .tx{color:var(--ink);font-weight:700}
+.rate button:disabled{cursor:not-allowed;opacity:.5}
+.lockmsg{font-size:.88rem;font-weight:700;color:var(--muted);text-align:center;padding:10px;border-radius:10px;background:var(--wall)}
+.sheetnav{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding-top:12px}
+.callout{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:.7rem;font-weight:700;flex:none}
+
+/* ---------- other views ---------- */
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.who button{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:18px 10px;font-size:1.1rem;font-weight:700;display:flex;flex-direction:column;gap:2px;align-items:center}
+.who button span{font-size:.78rem;font-weight:400;color:var(--muted)}
+.steps{display:flex;gap:6px;margin:6px 0 10px}
+.steps i{flex:1;height:4px;border-radius:9px;background:var(--line)} .steps i.on{background:var(--ink)}
+.explain{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.explain li{display:flex;gap:10px;align-items:center}
+.feedback{min-height:1.6em;font-weight:700;color:var(--ok)}
+.scale{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.scale div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;font-size:.78rem}
+.scale b{display:block;font-size:1.2rem;font-family:var(--display)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.status{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}
+.status .ok{color:var(--ok);font-weight:700}
+.rank{display:flex;flex-direction:column;gap:6px}
+.ritem{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:1.8rem 10px 1fr auto;gap:10px;align-items:center}
+.ritem .n{font-family:var(--display);font-weight:900;color:var(--muted);font-variant-numeric:tabular-nums}
+.ritem .sw{width:10px;height:28px;border-radius:2px;background:var(--sc)}
+.ritem .pt{font-family:var(--display);font-weight:900;white-space:nowrap}
+.ritem .sub{font-size:.75rem;color:var(--muted)}
+.banner{border-radius:10px;padding:10px 12px;font-size:.88rem;background:color-mix(in srgb, var(--ribbon) 18%, var(--paper));border:1px solid var(--ribbon)}
+.banner.end{background:color-mix(in srgb, var(--ok) 14%, var(--paper));border-color:var(--ok)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--paper);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.dock .in{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--wall);padding:8px 16px;border-radius:999px;font-size:.88rem;font-weight:700;pointer-events:none}
+.hero{display:flex;flex-direction:column;gap:6px;padding-top:6px}
+.kicker{font-size:.8rem;letter-spacing:.2em;color:var(--muted);font-weight:700}
+</style>
+
+<div class="top" id="top" hidden>
+  <div class="in">
+    <div class="brand"><b><span class="mark"><i></i><i></i><i></i></span>2027 選書</b><button class="me" id="meBtn" type="button"></button></div>
+    <nav class="nav" id="nav">
+      <button type="button" data-go="vote">評分</button>
+      <button type="button" data-go="results">結果</button>
+      <button type="button" data-go="guide">規則說明</button>
+    </nav>
+  </div>
+</div>
+<main class="wrap" id="app"></main>
+<div class="dock" id="dock" hidden><div class="in" id="dockIn"></div></div>
+<div id="sheetHost"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const BOOKS = [{"id": "b1", "cat": "story", "t": "銀河便車指南", "en": "The Hitchhiker's Guide to the Galaxy", "au": "道格拉斯·亞當斯", "pages": 240, "hours": 7, "hard": false, "what": "地球被拆掉蓋宇宙高速公路，一個普通英國人被外星朋友拉上太空亂逛，一路遇到想找出「生命、宇宙和萬事萬物終極答案」的人。", "why": "超級電腦花了 750 萬年，要算出「生命、宇宙和萬事萬物」的終極答案，揭曉那一刻荒謬到讓人笑出來；這段正好讓大家聊「我們是不是也在追一個沒問清楚的答案」。", "rec": "zhou", "zh": "https://www.books.com.tw/products/0010732235", "zhNote": "套書", "enUrl": "https://www.books.com.tw/products/F013895119"}, {"id": "b2", "cat": "story", "t": "大象席地而坐", "en": "", "au": "胡遷（胡波）", "pages": 350, "hours": 10, "hard": false, "what": "短篇小說集，寫被生活困住的年輕人，同名短篇以一頭始終坐在地上不動的大象為線索。", "why": "同名短篇只有幾頁，作者自己拍成電影卻將近四小時、跟著四個走投無路的人過完一天；先讀小說再看電影，可以看他怎麼把一頭「坐著不動的大象」擴寫成整座城的困境。", "rec": "chun", "zh": "https://www.books.com.tw/products/0010803477", "zhNote": "台版書名《大裂》", "enUrl": ""}, {"id": "b3", "cat": "story", "t": "變形記", "en": "The Metamorphosis", "au": "卡夫卡", "pages": 100, "hours": 3, "hard": false, "what": "推銷員葛雷戈一覺醒來變成巨大的蟲，失去工作能力後，原本靠他養活的家人對他的態度開始改變。", "why": "葛雷戈發現自己變成蟲後，第一個擔心的不是身體，而是「上班要遲到了」；這個荒謬開頭很適合討論「工作佔了我們多少自我」。", "rec": "chun", "zh": "https://www.books.com.tw/products/0010837794", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F010068699"}, {"id": "b4", "cat": "story", "t": "悉達多（流浪者之歌）", "en": "Siddhartha", "au": "赫曼·赫塞", "pages": 200, "hours": 6, "hard": false, "what": "婆羅門之子離家求道，當過苦行僧，也在城市裡當過商人和情人，一路試遍各種活法。", "why": "他遇見佛陀本人時，做了一個讓好友大惑不解的決定；赫塞想問的是「智慧能不能從別人那裡學來」，這也是讀書會可以反問自己的問題。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010912549", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F012462932"}, {"id": "b5", "cat": "story", "t": "風沙星辰", "en": "Wind, Sand and Stars", "au": "聖修伯里", "pages": 220, "hours": 6, "hard": false, "what": "《小王子》作者回憶自己當郵務飛行員，飛越撒哈拉和安地斯山脈，經歷墜機、友情和生死。", "why": "他和機械師在撒哈拉墜機，只剩一點點水，在沙漠裡走了好幾天，《小王子》就是從這段經歷長出來的；「愛不是彼此凝視，而是一起朝同一個方向看」也出自這本。Naval 說這是他最愛的書之一。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010690757", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F010211350"}, {"id": "b6", "cat": "story", "t": "堅忍號", "en": "Endurance: Shackleton's Incredible Voyage", "au": "阿佛雷德·藍辛", "pages": 300, "hours": 9, "hard": false, "what": "1914 年薛克頓帶 27 名隊員去南極，船被浮冰困住，他們在冰上漂流了好幾個月，離人類世界越來越遠。", "why": "船沒了之後，薛克頓決定帶五個人坐一艘 7 公尺長的救生艇，橫越約 1,300 公里的南大洋去求救；這段比任何冒險小說都驚險，也很適合討論「絕境裡怎麼讓團隊不崩潰」。", "rec": "heidi", "zh": "https://www.books.com.tw/products/0010071724", "zhNote": "台版書名《冰海歷劫700天》，1999 年出版，可能絕版", "enUrl": "https://www.books.com.tw/products/F013432734"}, {"id": "b7", "cat": "story", "t": "我很高興我媽死了", "en": "I'm Glad My Mom Died", "au": "珍妮特·麥考迪", "pages": 340, "hours": 10, "hard": false, "what": "童星珍妮特從小被母親逼著演戲、節食，母親過世後她才開始面對自己的飲食失調和創傷。", "why": "她 11 歲時害怕長大後媽媽就不愛她了，媽媽給的解方是教她「限制熱量」，從此陷入多年的飲食失調；這些細節她卻用黑色幽默寫出來，讀者會一邊笑一邊心驚；讀完可以討論「父母的愛，什麼時候變成控制」。", "rec": "heidi", "zh": "https://www.books.com.tw/products/0011000522", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F018391339"}, {"id": "b8", "cat": "story", "t": "抉擇", "en": "The Choice: Embrace the Possible", "au": "伊蒂絲·伊格", "pages": 400, "hours": 11, "hard": false, "what": "16歲被關進奧斯威辛的倖存者，後來成為心理師，講她如何走出創傷、幫助別人。", "why": "她剛進奧斯威辛的第一晚，就被「死亡天使」門格勒叫出來跳舞，那支舞和之後的一個小決定，影響了她能不能活下去；可以搭配讀過的《活出意義來》，看同一種集中營經驗、兩種療癒方式。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010808588", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F014224799"}, {"id": "b9", "cat": "story", "t": "一個瑜伽行者的自傳", "en": "Autobiography of a Yogi", "au": "尤迦南達", "pages": 570, "hours": 16, "hard": false, "what": "印度瑜伽大師尤迦南達講述自己從童年求道，到把冥想帶到西方的一生。", "why": "書裡有會在空中浮起的聖者、能同時出現在兩個地方的瑜伽士，作者都寫得像親眼所見；賈伯斯在喪禮上送每位來賓這本書，可以討論「怎麼讀一本你不全信的書」。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010912834", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F010459409"}, {"id": "b10", "cat": "think", "t": "你想活出怎樣的人生", "en": "How Do You Live?", "au": "吉野源三郎", "pages": 320, "hours": 9, "hard": false, "what": "15 歲少年「小哥白尼」遇到霸凌、友情、貧富差距等困惑，舅舅用一則則筆記回應他。", "why": "小哥白尼和朋友約好，如果有人被高年級欺負，大家要一起挺身而出，但真的事到臨頭，他會怎麼做？舅舅寫給他的信談的就是怎麼面對自己的軟弱，每個人都有過類似時刻可以分享。", "rec": "chun", "zh": "https://www.books.com.tw/products/0010799268", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F017036816"}, {"id": "b11", "cat": "think", "t": "最後14堂星期二的課", "en": "Tuesdays with Morrie", "au": "米奇·艾爾邦", "pages": 230, "hours": 6, "hard": false, "what": "體育記者得知大學老師墨瑞罹患漸凍症，每週二去看他，聽他談死亡、家庭、金錢和原諒。", "why": "墨瑞說「學會怎麼死，就學會怎麼活」，他每天早上允許自己為病哭一陣子，哭完就不再自憐；每週二一個主題（家庭、金錢、原諒...），很適合每人挑一堂分享自己的版本。", "rec": "heidi", "zh": "https://www.books.com.tw/products/0010790676", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F010004844"}, {"id": "b12", "cat": "think", "t": "錢買不到的東西", "en": "What Money Can't Buy", "au": "邁可·桑德爾", "pages": 300, "hours": 9, "hard": false, "what": "當醫療、教育、甚至排隊都能花錢買，有些東西會因此變質，那哪些東西不該用錢買？", "why": "書裡的真實案例很有衝擊性：付錢請人代排國會聽證會的隊、小孩讀一本書就領 2 美元、監獄可以花錢升級牢房；每個例子都能讓大家投票「你覺得可以嗎？」。作者就是讀過的《正義》的桑德爾。", "rec": "zhou", "zh": "https://www.books.com.tw/products/0010867773", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F012842683"}, {"id": "b13", "cat": "think", "t": "我是誰", "en": "Who Am I? And If So, How Many?", "au": "理察·大衛·普列希特", "pages": 400, "hours": 12, "hard": false, "what": "德國哲學家結合腦科學和哲學史，回答三個大問題：我能知道什麼、我該做什麼、我能期待什麼。", "why": "最好聊的是倫理那幾章：安樂死可以嗎？可以複製人嗎？作者先用一個哲學家的故事或腦科學實驗開場，再把問題丟給讀者，每章都能直接拿來辯論。", "rec": "zhou", "zh": "https://www.books.com.tw/products/0010936767", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F012494030"}, {"id": "b14", "cat": "think", "t": "論生命之短暫", "en": "On the Shortness of Life", "au": "塞內卡", "pages": 50, "hours": 2, "hard": false, "what": "塞內卡認為人生其實夠長，只是被忙碌和瑣事浪費掉了。", "why": "塞內卡說人們會守緊自己的錢，卻任由別人隨手拿走自己的時間；他還要你算一算，扣掉被上司、客戶、應酬佔走的時間，你的人生真正剩下多少。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010966777", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F010661123"}, {"id": "b15", "cat": "think", "t": "薛西弗斯的神話", "en": "The Myth of Sisyphus", "au": "卡繆", "pages": 200, "hours": 8, "hard": true, "what": "卡繆探討在一個沒有意義的世界裡，人該如何活下去，他的答案是勇敢面對荒謬。", "why": "開頭第一句就說「真正嚴肅的哲學問題只有一個：自殺」，卡繆一路推到最後，卻得出一個意想不到的結論；他是怎麼從最黑暗的地方走出來的，就是討論重點。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010759402", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F014251755"}, {"id": "b16", "cat": "think", "t": "論自由", "en": "On Liberty", "au": "彌爾", "pages": 200, "hours": 8, "hard": true, "what": "社會可以管個人到什麼程度？彌爾提出「只要不傷害他人，就該有自由」。", "why": "彌爾主張就算一個意見是錯的，也不該被禁止，因為真理沒有經過反駁，就會變成「死的教條」；放到網路言論、取消文化的時代特別值得吵一吵。", "rec": "adi", "zh": "https://www.books.com.tw/products/0011017479", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F013608776"}, {"id": "b17", "cat": "think", "t": "一個新世界", "en": "A New Earth", "au": "艾克哈特·托勒", "pages": 320, "hours": 9, "hard": false, "what": "講「小我」如何讓我們認同自己的想法和擁有的東西，進而造成痛苦，以及如何覺醒。", "why": "書裡用日常場景拆解「小我」，例如吵架時為什麼我們非要證明自己是對的，買到新東西的快樂為什麼很快就消失；作者就是讀過的《當下的力量》的托勒，這本更偏人際關係。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010409839", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F011392614"}, {"id": "b18", "cat": "think", "t": "靈魂的座位", "en": "The Seat of the Soul", "au": "蓋瑞·祖卡夫", "pages": 300, "hours": 9, "hard": false, "what": "談靈魂的演化，以及追求外在權力和「真實力量」的差別。", "why": "核心概念是「意圖」：同一個行為出於恐懼或出於愛，會帶來完全不同的後果，作者用這個觀點重新解釋因果和人際衝突；歐普拉說它改變了她的人生，但這是書單裡最偏信仰的一本。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010837779", "zhNote": "台版書名《新靈魂觀》", "enUrl": "https://www.books.com.tw/products/F010891841"}, {"id": "b19", "cat": "know", "t": "反脆弱", "en": "Antifragile", "au": "塔雷伯", "pages": 680, "hours": 22, "hard": true, "what": "有些東西遇到混亂會壞（脆弱），有些不受影響（強韌），有些反而變更強（反脆弱），人生和事業都該設計成第三種。", "why": "最好聊的是「兩兄弟」的例子：領固定薪水的銀行員看似安穩，一次裁員就歸零；收入天天波動的計程車司機反而更經得起風險。書很厚，建議只讀前兩部。", "rec": "zhou", "zh": "https://www.books.com.tw/products/0010590630", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F013110743"}, {"id": "b20", "cat": "know", "t": "文化地圖", "en": "The Culture Map", "au": "艾琳·梅爾", "pages": 350, "hours": 10, "hard": false, "what": "用溝通、給負評、說服、領導、決策、信任、爭論、時間觀八個量尺，比較各國人的工作方式。", "why": "書裡滿是跨國職場的尷尬現場：美國人習慣先講三句好話再批評，讓在美國工作的法國同事搞不清楚到底是好是壞；荷蘭人卻會在會議上直接批評多年同事，還覺得這樣才是尊重。可以每人把自己公司放到八個量尺上比一比。", "rec": "zhou", "zh": "https://www.books.com.tw/products/0010961206", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F013187655"}, {"id": "b21", "cat": "know", "t": "從0到1", "en": "Zero to One", "au": "彼得·提爾", "pages": 250, "hours": 7, "hard": false, "what": "PayPal 創辦人認為真正的進步是創造全新的東西，而不是複製現有的東西，好公司應該追求獨占、避開競爭。", "why": "提爾面試時必問「有什麼重要的事，是很少人同意你的？」，書裡還主張「競爭是留給失敗者的」，好公司應該追求獨占；這兩個觀點都夠大家吵一整晚。", "rec": "heidi", "zh": "https://www.books.com.tw/products/0010929022", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F013587397"}, {"id": "b22", "cat": "know", "t": "共同知識", "en": "When Everyone Knows That Everyone Knows...", "au": "史迪芬·平克", "pages": 370, "hours": 11, "hard": false, "what": "「大家都知道」不夠，「大家都知道大家都知道」才能讓人一起行動，這解釋了紙鈔、靠右行駛，也解釋了為什麼我們說話常拐彎抹角。", "why": "作者用「國王的新衣」解釋：大家早就看到國王沒穿衣服，但要等小孩當眾喊出來，「大家都知道大家都知道」，局面才會翻轉；這也解釋了為什麼辦公室裡人人心知肚明的事沒人敢講。", "rec": "heidi", "zh": "https://search.books.com.tw/search/query/key/%E5%85%B1%E5%90%8C%E7%9F%A5%E8%AD%98", "zhNote": "搜尋頁", "enUrl": "https://www.books.com.tw/products/F01b089771"}, {"id": "b23", "cat": "know", "t": "創新的兩難", "en": "The Innovator's Dilemma", "au": "克雷頓·克里斯汀生", "pages": 350, "hours": 11, "hard": false, "what": "管理得很好的龍頭企業，為什麼反而會被便宜、簡單的新技術打敗。", "why": "核心案例是硬碟產業：每次更小一代的硬碟出現，龍頭大廠都因為「大客戶用不到」而沒跟上，結果一代一代被新公司取代；拿來對照今天 AI 對各行業的衝擊特別貼切。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010917450", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F013582269"}, {"id": "b24", "cat": "know", "t": "影響力", "en": "Influence", "au": "羅伯特·席爾迪尼", "pages": 450, "hours": 13, "hard": false, "what": "說服的六大原則：互惠、承諾一致、社會認同、喜好、權威和稀缺。", "why": "作者臥底去當推銷員、募款人、廣告業務，學他們怎麼讓人說「好」；例如先提一個一定被拒絕的大要求，再提小要求，對方答應的機率大增，讀完你會在生活中一直認出這些招數。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010923407", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F018541876"}, {"id": "b25", "cat": "know", "t": "真確", "en": "Factfulness", "au": "漢斯·羅斯林", "pages": 400, "hours": 11, "hard": false, "what": "用數據證明世界比我們以為的好，並拆解讓我們誤判世界的十種直覺。", "why": "書一開頭有 13 題關於世界現況的選擇題，多數受過高等教育的人答得比黑猩猩亂猜還差；讀書會現場可以大家一起做，再一起對答案。", "rec": "adi", "zh": "https://www.books.com.tw/products/0011021742", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F014082044"}, {"id": "b26", "cat": "know", "t": "自私的基因", "en": "The Selfish Gene", "au": "理查·道金斯", "pages": 500, "hours": 16, "hard": true, "what": "從基因的角度看，生物只是基因用來複製自己的「生存機器」，連利他行為也能用這個觀點解釋。", "why": "書裡用基因的算術解釋為什麼我們更願意幫親人、為什麼父母和孩子會有衝突；「迷因」（meme）這個詞也是道金斯在這本書最後一章發明的。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010846673", "zhNote": "", "enUrl": "https://www.books.com.tw/products/F013755814"}, {"id": "b27", "cat": "know", "t": "歷史的教訓", "en": "The Lessons of History", "au": "威爾·杜蘭", "pages": 150, "hours": 4, "hard": false, "what": "杜蘭夫婦把五千年歷史濃縮成約一百頁，從生物、經濟、宗教、戰爭等角度歸納出規律。", "why": "一百多頁裡全是大師的結論，例如「財富集中到一定程度，就會靠立法或革命重新分配」；每一章都可以挑一句，對照今天的新聞來討論。達利歐說想送每個畢業生這本書。", "rec": "adi", "zh": "https://www.books.com.tw/products/0010732498", "zhNote": "台版書名《讀歷史，我可以學會什麼？》", "enUrl": "https://www.books.com.tw/products/F011835842"}, {"id": "b28", "cat": "know", "t": "結構", "en": "Structures: Or Why Things Don't Fall Down", "au": "J.E. 戈登", "pages": 400, "hours": 13, "hard": true, "what": "用橋梁、建築、骨頭、船帆等日常例子，解釋東西為什麼能撐住、為什麼會斷。", "why": "書裡有「怎麼設計一隻蟲」「當一根樑有什麼好處」這類章節，用骨頭、帆船、哥德式教堂解釋東西為什麼不會垮；這是書單唯一的工程書，馬斯克也推薦過。", "rec": "adi", "zh": "https://www.eslite.com/product/1001130572682276473009", "zhNote": "誠品，台版書名《結構之書》", "enUrl": "https://www.books.com.tw/products/F010226337"}];
+const MEMBERS = [{k:"zhou",n:"周奕節"},{k:"heidi",n:"Heidi"},{k:"chun",n:"Chun"},{k:"adi",n:"adi"}];
+const NAME = Object.fromEntries(MEMBERS.map(m=>[m.k,m.n]));
+const CATS = [
+  {k:"story",n:"故事類",e:"📖",d:"跟著一個人走過一段經歷：小說、回憶錄、傳記"},
+  {k:"think",n:"思考類",e:"🤔",d:"問「人該怎麼活、社會該怎麼運作」，適合慢讀和討論"},
+  {k:"know",n:"知識類",e:"🌍",d:"問「世界怎麼運作」：商業、社會科學、科普"}];
+const CATNAME = Object.fromEntries(CATS.map(c=>[c.k,c.n]));
+const LEVELS = [{v:0,e:"😐",t:"沒興趣"},{v:1,e:"🙂",t:"可以讀"},{v:2,e:"😊",t:"想讀"},{v:3,e:"😍",t:"超想讀"}];
+const BY = Object.fromEntries(BOOKS.map(b=>[b.id,b]));
+const MAXH = Math.max(...BOOKS.map(b=>b.hours));
+
+/* cloth colours: each category is a family of bindings, each book a slightly different dye */
+const HUE = {story:[214,226,204,232,198,220,210,236,206], think:[328,342,318,350,334,312,346,322,338], know:[158,170,148,176,162,140,182,152,166,172]};
+(()=>{ const idx={story:0,think:0,know:0};
+  BOOKS.forEach(b=>{ const i=idx[b.cat]++; const h=HUE[b.cat][i%HUE[b.cat].length];
+    const s=[42,34,50,30,46,38,28,44,36,40][i%10], l=[30,36,26,40,33,28,38,24,35,31][i%10];
+    b.sc=`hsl(${h} ${s}% ${l}%)`; b.ht=[138,150,130,146,152,134,142,128,148,140][i%10]; }); })();
+const spineW = (b,k=1) => Math.round((26 + b.hours*2.3)*k);
+
+const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}} };
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = s => document.querySelector(s);
+
+const S = {
+  me: MEMBERS.some(m=>m.k===store.get("me")) ? store.get("me") : null,
+  view: null, cat: store.get("cat") || "story", step: 0, open: null,
+  votes: {}, db: null, dbState: "loading",
+};
+S.view = S.me ? (store.get("guided3")==="1" ? "vote" : "guide") : "who";
+
+const eligible = k => BOOKS.filter(b=>b.rec!==k);
+function emptyVote(){ return {ratings:{},done:false} }
+function clean(v, k){
+  const out = emptyVote(); if(!v||typeof v!=="object") return out;
+  for(const [id,r] of Object.entries(v.ratings||{})) if(BY[id] && BY[id].rec!==k && [0,1,2,3].includes(r)) out.ratings[id]=r;
+  out.done = v.done===true && eligible(k).every(b=>b.id in out.ratings);
+  return out;
+}
+const myVote = () => S.votes[S.me] || (S.votes[S.me]=emptyVote());
+const allDone = () => MEMBERS.every(m=>S.votes[m.k]?.done);
+const ratedCount = k => { const v=S.votes[k]; return v ? eligible(k).filter(b=>b.id in v.ratings).length : 0; };
+const shelfOrder = c => BOOKS.filter(b=>b.cat===c).sort((x,y)=>(x.rec===S.me)-(y.rec===S.me)||x.hours-y.hours||x.pages-y.pages);
+
+/* ---------- persistence ---------- */
+let saveTimer=null;
+const API = "https://script.google.com/macros/s/AKfycbz1QnDzIosZucPMCo4-t04kky-YyjGjOE6w8PNwYSgvYP8p_JXyGJzBHTLSl4u1qdM_bw/exec"; /* Apps Script 網頁應用程式網址 */
+const GS = API.startsWith("https://") ? API : null;
+async function call(fn, ...args){
+  if(!GS) throw {code:"offline"};
+  const r = fn==="getAll" ? await fetch(API+"?action=getAll&t="+Date.now())
+    : await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({fn, args})});
+  if(!r.ok) throw {code:"http"+r.status};
+  const t = await r.text(); if(t.startsWith("ERR:")) throw {code:t}; return t;
+}
+function persist(){
+  if(!S.me) return;
+  const v = myVote(); store.set("rate:"+S.me, JSON.stringify(v));
+  if(!GS) return;
+  clearTimeout(saveTimer); const me=S.me;
+  saveTimer = setTimeout(()=>{
+    const body = {ratings:{...v.ratings}, done:v.done};
+    call("save", me, JSON.stringify(body)).then(()=>{ if(S.dbState!=="live"){S.dbState="live"; render();} }).catch(()=>{ S.dbState="error"; render(); });
+  }, 450);
+}
+function applyAll(all){
+  const fresh={}; for(const [k,v] of Object.entries(all||{})) if(NAME[k]) fresh[k]=clean(v,k);
+  for(const m of MEMBERS){ if(fresh[m.k]) S.votes[m.k]=fresh[m.k]; else if(m.k!==S.me) delete S.votes[m.k]; }
+  const mine=S.me&&S.votes[S.me];
+  if(mine && !fresh[S.me] && Object.keys(mine.ratings).length && !S.pushed){ S.pushed=true; persist(); }
+  S.dbState="live"; S.db=true;
+}
+async function refresh(){ try{ applyAll(JSON.parse(await call("getAll"))); }catch(e){ if(S.dbState!=="live") S.dbState=GS?"error":"offline"; } render(); }
+async function connect(){
+  for(const m of MEMBERS){ try{ const raw=store.get("rate:"+m.k); if(raw) S.votes[m.k]=clean(JSON.parse(raw), m.k); }catch(e){} }
+  if(!GS){ S.dbState="offline"; render(); return; }
+  await refresh();
+  setInterval(()=>{ if(!document.hidden && !S.open) refresh(); }, 20000);
+}
+
+/* ---------- actions ---------- */
+let toastTimer=null;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.hidden=true},1600); }
+function setRating(id, r){
+  const b=BY[id]; if(!S.me || b.rec===S.me || allDone()) return;
+  const v=myVote(); if(v.ratings[id]===r) return;
+  v.ratings[id]=r; persist(); render(); if(v.done) toast("已更新");
+}
+function tally(){
+  const t = BOOKS.map(b=>{ let score=0, top=0;
+    for(const m of MEMBERS){ if(m.k===b.rec) continue; const r=S.votes[m.k]?.ratings[b.id]; if(r===undefined) continue; score+=r; if(r===3) top++; }
+    return {b,score,top}; }).sort((x,y)=>y.score-x.score || y.top-x.top || x.b.hours-y.b.hours);
+  t.forEach((r,i)=>{ r.rank=(i>0&&t[i-1].score===r.score)?t[i-1].rank:i+1; });
+  return t;
+}
+
+/* ---------- icons ---------- */
+const I_PERSON='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7"/><path d="M2.8 14c.6-2.8 2.7-4.3 5.2-4.3s4.6 1.5 5.2 4.3"/></svg>';
+const I_CLOCK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.3 1.6"/></svg>';
+const I_BOOK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 2.5h7.5a1.5 1.5 0 0 1 1.5 1.5v9.5H4.5A1.5 1.5 0 0 1 3 12z"/><path d="M3 12a1.5 1.5 0 0 1 1.5-1.5H12"/></svg>';
+const I_BULB='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5.6 11.2c-1.4-1-2.3-2.6-2.3-4.3a4.7 4.7 0 0 1 9.4 0c0 1.7-.9 3.3-2.3 4.3v1.3H5.6z"/><path d="M6.2 14.5h3.6"/></svg>';
+const I_SHOP='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 3.5h4a2 2 0 0 1 2 2v7a1.5 1.5 0 0 0-1.5-1.5h-4.5zM13.5 3.5h-4a2 2 0 0 0-1 .3"/><path d="M13.5 3.5v8h-4.5a1.5 1.5 0 0 0-1.5 1.5"/></svg>';
+
+/* ---------- spines ---------- */
+function spine(b, o={}){
+  const k=o.k||1, w=spineW(b,k), h=Math.round(b.ht*k);
+  const label=b.t.replace(/（.*?）/g,""), len=label.replace(/\d{2}/g,"0").length;
+  const fs=Math.max(8, Math.min(16*k, Math.floor((h-(k<1?14:44))/Math.max(len,1)) ));
+  const mine = !o.plain && S.me && b.rec===S.me;
+  const r = o.plain ? undefined : (o.vote||myVoteSafe()).ratings[b.id];
+  const tag = o.static ? "div" : "button";
+  const attrs = o.static ? "" : ` type="button" data-open="${b.id}" aria-label="${esc(b.t)}，約 ${b.hours} 小時${mine?"，你推薦的":r!==undefined?"，"+LEVELS[r].t:"，還沒評"}"`;
+  const inner = `<span class="st">${esc(label).replace(/\d{2}/g,m=>`<span class="tcy">${m}</span>`)}</span>${k<1?"":`<span class="sh">${b.hours}h</span>`}${!o.plain&&!mine&&r!==undefined?(r?`<span class="rib" aria-hidden="true">${"★".repeat(r).split("").map(x=>`<span>${x}</span>`).join("")}</span>`:`<span class="rib zero" aria-hidden="true">0</span>`):""}${mine?'<span class="lock">🔒</span>':""}`;
+  return `<div class="slot">${o.badge||""}<${tag} class="spine${mine?" mine":""}${S.open===b.id?" open":""}"${attrs} style="--w:${w}px;--h:${h}px;--sc:${b.sc};--fs:${fs}px">${inner}</${tag}></div>`;
+}
+function myVoteSafe(){ return S.me ? myVote() : emptyVote(); }
+function shelf(list, o={}){ return `<div class="shelf${o.mini?" mini":""}">${list.map(b=>spine(b,o.spine||{})).join("")}</div>`; }
+
+/* ---------- pulled-out book ---------- */
+function bookSheet(b, o={}){
+  const v=o.vote||myVoteSafe(); const cur=v.ratings[b.id];
+  const mine = o.locked ?? (S.me && b.rec===S.me);
+  const co = n => o.callouts?`<span class="callout">${n}</span>`:"";
+  const note = b.zhNote?`<div class="note">中文版：${esc(b.zhNote)}</div>`:"";
+  const ended = !o.demo && allDone();
+  return `<div class="book c-${b.cat}">
+    <div class="cover"><div class="edge" style="--w:${spineW(b)}px;--sc:${b.sc}"></div>
+      <div><div class="tt">${esc(b.t)}</div><div class="au">${esc(b.au)}${b.en?` · <i>${esc(b.en)}</i>`:""}</div></div>
+      ${o.demo?"":`<button class="x" type="button" data-close aria-label="放回書架">✕</button>`}</div>
+    <div class="facts">${co(1)}<span class="fact">${I_PERSON}<b>${esc(NAME[b.rec])}</b> 推薦</span><span class="fact">${I_CLOCK}<b>${b.hours}</b> 小時・${b.pages} 頁${b.hard?"・難讀":""}</span><span class="fact">${CATS.find(c=>c.k===b.cat).e} ${CATNAME[b.cat]}</span></div>
+    <div class="sec">${co(2)||I_BOOK}<p class="txt">${esc(b.what)}</p></div>
+    <div class="sec">${co(3)||I_BULB}<p class="txt">${esc(b.why)}</p></div>
+    <div><div class="links">${co(4)}<a class="lk" href="${esc(b.zh)}" target="_blank" rel="noopener" aria-label="中文版購書頁">${I_SHOP}中</a><a class="lk${b.enUrl?"":" off"}" href="${esc(b.enUrl||"#")}" target="_blank" rel="noopener" aria-label="英文版購書頁"${b.enUrl?"":' tabindex="-1" aria-disabled="true"'}>${I_SHOP}EN</a></div>${note}</div>
+    ${mine?`<div class="lockmsg">🔒 你推薦的書，不用評分</div>`:
+      `<div class="row" style="flex-wrap:nowrap;align-items:flex-start">${co(5)}<div style="flex:1"><div class="rate" role="group" aria-label="想讀程度">${LEVELS.map(l=>`<button type="button" data-rate="${b.id}" data-r="${l.v}" aria-pressed="${cur===l.v}"${ended?" disabled":""}><span class="em">${l.e}</span><span class="tx">${l.t}</span></button>`).join("")}</div></div></div>`}
+  </div>`;
+}
+function renderSheet(){
+  const host=$("#sheetHost");
+  if(!S.open || S.view!=="vote" && S.view!=="results"){ host.innerHTML=""; return; }
+  const b=BY[S.open]; const list=shelfOrder(b.cat); const i=list.indexOf(b);
+  const prev=list[i-1], next=list[i+1];
+  const v=myVoteSafe(); const nextTodo = eligible(S.me||"").find(x=>!(x.id in v.ratings) && x.id!==b.id);
+  const nav = S.view==="vote" ? `<div class="sheetnav">
+    <button class="btn ghost" type="button" data-open="${prev?.id||""}"${prev?"":" disabled"}>← 左邊</button>
+    ${nextTodo && !allDone() && b.id in v.ratings ? `<button class="btn go" type="button" data-open="${nextTodo.id}">下一本沒評的 →</button>` : `<button class="btn ghost" type="button" data-open="${next?.id||""}"${next?"":" disabled"}>右邊 →</button>`}
+  </div>` : "";
+  host.innerHTML = `<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(b.t)}"><div class="in">${bookSheet(b)}${nav}</div></div>`;
+}
+
+/* ---------- views ---------- */
+function statusText(k){ if(S.dbState==="offline"||S.dbState==="loading") return S.dbState==="loading"?"讀取中…":"—"; const v=S.votes[k]; if(v?.done) return "✓ 評好了"; const n=ratedCount(k); return n?`評了 ${n} / ${eligible(k).length}`:"還沒開始"; }
+function vWho(){
+  const all = CATS.flatMap(c=>BOOKS.filter(b=>b.cat===c.k).sort((x,y)=>x.hours-y.hours));
+  const signin = "";
+  return `<div class="stack">${signin}<div class="hero"><span class="kicker">波台讀書會</span><h1>2027 年，<br>我們讀哪幾本？</h1></div>
+  ${shelf(all,{mini:true,spine:{k:.55,static:true,plain:true}})}
+  <p>四位成員推薦了 ${BOOKS.length} 本書，書越厚代表要讀越久。先選你是誰：</p>
+  <div class="who">${MEMBERS.map(m=>`<button type="button" data-me="${m.k}">${esc(m.n)}<span>${statusText(m.k)}</span></button>`).join("")}</div>
+  <p class="muted small">選一次就會記住，之後可以在右上角切換。</p></div>`;
+}
+const STEPS=4;
+function vGuide(){
+  const st=S.step; const notMine=BOOKS.filter(b=>b.rec!==S.me);
+  const a = notMine.find(b=>b.t==="真確")||notMine[0];
+  const dots=`<div class="steps">${Array.from({length:STEPS},(_,i)=>`<i class="${i<=st?"on":""}"></i>`).join("")}</div>`;
+  let body="", canNext=true;
+  if(st===0){
+    const order=["story","think","know"];
+    const months = Array.from({length:12},(_,i)=>{ const k=order[i%3]; const pool=BOOKS.filter(b=>b.cat===k); const b=pool[Math.floor(i/3)%pool.length];
+      return {...b, t:`${i+1}月`}; });
+    body=`<h2>${BOOKS.length} 本書，三個書架</h2>
+    ${CATS.map(c=>`<div class="c-${c.k}"><div class="shelflabel"><b>${c.e} ${c.n}</b><span class="small muted">${BOOKS.filter(b=>b.cat===c.k).length} 本</span></div>${shelf(shelfOrder(c.k),{mini:true,spine:{k:.55,static:true,plain:true}})}<p class="small muted" style="margin-top:4px">${c.d}</p></div>`).join("")}
+    <p>選出來的書會三個書架<b>輪流排</b>，連續兩個月不會讀到同一類：</p>
+    ${shelf(months,{mini:true,spine:{k:.55,static:true,plain:true}})}`;
+  } else if(st===1){
+    const demo=[...notMine].sort((x,y)=>x.hours-y.hours); const thin=demo[0], thick=demo[demo.length-1];
+    const fake={ratings:{[a.id]:2}};
+    body=`<h2>怎麼看書架</h2>
+    ${shelf([thin,a,thick],{spine:{vote:fake}})}
+    <ul class="explain">
+      <li><span class="callout">⇔</span><span><b>書越厚，要讀越久</b>：《${esc(thin.t)}》約 ${thin.hours} 小時，《${esc(thick.t)}》約 ${thick.hours} 小時</span></li>
+      <li><span class="callout">★</span><span><b>夾了書籤</b> = 你已經評過，書籤上的星星是你給的分數（★★★ 超想讀、★★ 想讀、★ 可以讀、0 沒興趣）</span></li>
+      <li><span class="callout">👆</span><span><b>點書脊</b>，書會抽出來，看完整介紹和評分</span></li></ul>
+    <p class="small muted">抽出來的書長這樣：</p>
+    <div class="panel">${bookSheet(a,{demo:true,callouts:true,vote:{ratings:{}}})}</div>
+    <ul class="explain">
+      <li><span class="callout">1</span><span class="row" style="gap:6px">${I_PERSON}推薦人 ${I_CLOCK}閱讀時間</span></li>
+      <li><span class="callout">2</span><span class="row" style="gap:6px">${I_BOOK}在講什麼</span></li>
+      <li><span class="callout">3</span><span class="row" style="gap:6px">${I_BULB}為什麼推薦</span></li>
+      <li><span class="callout">4</span><span class="row" style="gap:6px">${I_SHOP}中文版／英文版書店，開新分頁</span></li>
+      <li><span class="callout">5</span><span>評分，下一步教你</span></li></ul>`;
+  } else if(st===2){
+    const r=myVote().ratings[a.id];
+    body=`<h2>規則一：每本書選一個等級</h2>
+    <div class="scale">${LEVELS.map(l=>`<div>${l.e}<br>${l.t}<b>${l.v?"★".repeat(l.v):"0"}</b></div>`).join("")}</div>
+    <p class="${r!==undefined?"feedback":"muted"}">${r!==undefined?`${LEVELS[r].e} ${LEVELS[r].t}：+${r} 分，已算進你的評分，書脊夾上了 ${r?"★".repeat(r):"0"} 的書籤`:"👇 直接評這本，會算進你的評分"}</p>
+    ${shelf([a],{})}
+    <div class="panel">${bookSheet(a,{demo:true})}</div>`;
+    canNext = r!==undefined;
+  } else {
+    const mine=BOOKS.find(b=>b.rec===S.me)||BOOKS[0];
+    body=`<h2>規則二：自己推薦的不用評</h2>
+    ${shelf([mine],{})}
+    <p>你推薦的書會變灰、上鎖，排在書架最右邊。</p>
+    <div class="stack" style="gap:8px">
+      <p>✅ 每本都評完 → 按「我評好了」</p>
+      <p>🔓 四個人都評好 → 公開排名</p>
+      <p>⭐ 排名只顯示每本書的總分，不會公布誰給了幾分</p></div>`;
+  }
+  const last=st===STEPS-1;
+  dock(`<button class="btn ghost" type="button" data-step="-1"${st===0?" disabled":""}>上一步</button>
+    <span class="muted small">${st+1} / ${STEPS}</span>
+    <button class="btn" type="button" data-step="${last?"done":"1"}"${canNext?"":" disabled"}>${last?"開始評分":"下一步"}</button>`);
+  return `<div class="stack">${dots}${body}</div>`;
+}
+const copyBtn = () => S.me ? ` <button class="btn ghost" type="button" data-copy style="margin-top:8px;padding:6px 14px">複製我的評分</button> <span id="copied" class="small muted"></span><pre id="vt" hidden>${esc(voteText())}</pre>` : "";
+function dbNote(){
+  if(S.dbState==="offline") return `<div class="banner">連不到評分資料，你的評分先存在這支手機。請重新整理，或評完後複製傳給 adi。${copyBtn()}</div>`;
+  if(S.dbState==="readonly") return `<div class="banner"><b>你目前的權限只能看，評分還沒存到大家共用的地方。</b><br>請 adi 從 Share 用 email 邀請你，權限要選「Editor」。你已經評的分數會留在這支手機，權限開好後重新整理，就會自動存上去。${copyBtn()}</div>`;
+  if(S.dbState==="slow"||S.dbState==="error") return `<div class="banner">暫時連不到共享資料，畫面可能不是最新的。你的評分會先存在這支手機，評完可以複製傳給 adi。${copyBtn()}</div>`;
+  return "";
+}
+function catProgress(c){ const v=myVote(); const l=BOOKS.filter(b=>b.cat===c&&b.rec!==S.me); return {n:l.filter(b=>b.id in v.ratings).length,total:l.length}; }
+function vVote(){
+  const locked=allDone(); const c=CATS.find(x=>x.k===S.cat)||CATS[0];
+  const list=shelfOrder(c.k); const v=myVote(); const total=eligible(S.me).length; const n=ratedCount(S.me);
+  if(locked) dock(`<span class="small"><b>評分已結束</b></span><button class="btn" type="button" data-go="results">看結果 →</button>`);
+  else if(v.done) dock(`<span class="small"><b style="color:var(--ok)">✓ 你評好了</b>・還可以改分</span><button class="btn ghost" type="button" data-go="results">看進度</button>`);
+  else if(n===total) dock(`<span class="small"><b>全部評完了！</b></span><button class="btn go" type="button" data-done>我評好了 ✓</button>`);
+  else { const next=list.find(b=>b.rec!==S.me&&!(b.id in v.ratings))||eligible(S.me).find(b=>!(b.id in v.ratings));
+    dock(`<span class="small">已評 <b>${n}</b> / ${total} 本</span><button class="btn" type="button" data-open="${next.id}" data-cat-switch="${next.cat}">下一本沒評的 →</button>`); }
+  const mineN=list.filter(b=>b.rec===S.me).length;
+  return `<div class="stack" style="gap:10px">${dbNote()}
+    ${locked?`<div class="banner end">四個人都評好了，評分已結束。到「結果」看排名。</div>`:""}
+    <div class="tabs" role="tablist">${CATS.map(x=>{const p=catProgress(x.k);return `<button type="button" role="tab" class="tab c-${x.k}" data-cat="${x.k}" aria-selected="${x.k===c.k}"><b>${x.e} ${x.n.slice(0,2)}</b><span>${p.n===p.total?"✓ ":""}${p.n} / ${p.total}</span></button>`}).join("")}</div>
+    <div class="c-${c.k}"><div class="shelflabel"><b>${c.e} ${c.n}・${list.length} 本</b><span class="small muted">${mineN?`你要評 ${list.length-mineN} 本`:""}</span></div>
+    ${shelf(list)}
+    <p class="small muted" style="margin-top:8px">${c.d}。由薄到厚排列，點書脊抽出來評分。</p></div></div>`;
+}
+function voteText(){
+  const v=myVote();
+  const code = `BOOK27:${S.me}:${Object.entries(v.ratings).map(([id,r])=>id.slice(1)+"-"+r).join(".")}`;
+  return `【${NAME[S.me]} 的 2027 選書評分】\n代碼：${code}\n`+CATS.map(c=>{
+    const ps=BOOKS.filter(b=>b.cat===c.k&&b.id in v.ratings).map(b=>`${LEVELS[v.ratings[b.id]].e}${b.t}`);
+    return `${c.n}：${ps.join("、")||"（還沒評）"}`}).join("\n");
+}
+function importPanel(){
+  if(S.dbState!=="live") return "";
+  return `<details class="panel"><summary><b>幫別人匯入評分</b> <span class="small muted">（評分存不進去的人，請他把「複製我的評分」的內容傳給你）</span></summary>
+    <textarea id="imp" rows="4" style="width:100%;margin-top:10px;font:inherit;font-size:.85rem;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--wall);color:var(--ink)" placeholder="把對方傳來的整段文字貼在這裡"></textarea>
+    <button class="btn" type="button" data-import style="margin-top:8px">匯入</button> <span id="impmsg" class="small"></span></details>`;
+}
+async function doImport(){
+  const txt=$("#imp").value; const msg=$("#impmsg");
+  const found=[...txt.matchAll(/BOOK27:(zhou|heidi|chun|adi):([0-9.\-]*)/g)];
+  if(!found.length){ msg.textContent="找不到代碼，請貼上對方傳來的整段文字（要有「代碼：BOOK27:…」那一行）。"; msg.style.color="var(--warn)"; return; }
+  const done=[];
+  for(const m of found){
+    const k=m[1]; const ratings={};
+    for(const part of m[2].split(".").filter(Boolean)){ const [n,r]=part.split("-"); const id="b"+n; const v=Number(r);
+      if(BY[id] && BY[id].rec!==k && [0,1,2,3].includes(v)) ratings[id]=v; }
+    const complete = eligible(k).every(b=>b.id in ratings);
+    try{ await call("save", k, JSON.stringify({ratings, done:complete})); 
+      done.push(`${NAME[k]}（${Object.keys(ratings).length} 本${complete?"，已評好":"，還沒評完"}）`); }
+    catch(e){ msg.textContent=`${NAME[k]} 匯入失敗，請截圖給 Claude。`; msg.style.color="var(--warn)"; return; }
+  }
+  msg.textContent="✓ 已匯入："+done.join("、"); msg.style.color="var(--ok)"; $("#imp").value=""; refresh();
+}
+function vResults(){
+  dock("");
+  const st=`<div class="status">${MEMBERS.map(m=>`<div><span>${esc(m.n)}</span>${S.votes[m.k]?.done?'<span class="ok">✓</span>':`<span class="muted small">${statusText(m.k)}</span>`}</div>`).join("")}</div>`;
+  if(!allDone()){
+    const n=MEMBERS.filter(m=>S.votes[m.k]?.done).length;
+    return `<div class="stack"><h2>結果</h2>${dbNote()}<p>四個人都按「我評好了」之後，這裡會擺出一個新書架。目前 <b>${n}</b> / 4 人評好了。</p>${st}${importPanel()}</div>`;
+  }
+  const t=tally(), max=3*(MEMBERS.length-1);
+  const tied = r => t.filter(x=>x.score===r.score).length>1;
+  const sp = r => spine(r.b,{plain:true,badge:`<span class="badge${tied(r)?" tied":""}"><span class="rk">${tied(r)?"並列 ":""}${r.rank}</span>⭐${r.score}</span>`});
+  const top=t.slice(0,12), rest=t.slice(12);
+  const tie = rest.length && rest[0].score===top[top.length-1].score;
+  return `<div class="stack" style="gap:10px"><h2>2027 的書架</h2>
+    <p class="small muted">每層 4 本，照總分由高到低擺（⭐ = 三位成員的分數加總，滿分 ${max}）。書脊上方是名次，同分的標「並列」。點書脊看介紹。</p>
+    <div class="cut">前 12 本</div>
+    <div class="shelf grid4">${top.map(sp).join("")}</div>
+    ${tie?`<div class="tiebox">⚖️ <b>同分要討論</b>：第 12 名的分數是 ⭐${top[top.length-1].score}，下面這些書都是這個分數，但前 12 本只放得下 ${top.filter(r=>r.score===top[top.length-1].score).length} 本：<div class="tielist">${t.filter(r=>r.score===top[top.length-1].score).map(r=>`<span class="c-${r.b.cat}"><i style="background:${r.b.sc}"></i>${esc(r.b.t)}${top.includes(r)?"":"<em>（在 12 本外）</em>"}</span>`).join("")}</div></div>`:""}
+    ${catSummary(top)}
+    ${balance(t,top)}
+    ${rest.length?`<div class="cut">其他 ${rest.length} 本</div><div class="shelf grid4">${rest.map(sp).join("")}</div>`:""}
+  </div>`;
+}
+
+function catSummary(top){
+  const need=Math.round(top.length/3);
+  const rows=CATS.map(c=>{ const l=top.filter(r=>r.b.cat===c.k); const d=l.length-need;
+    return `<div class="catsum c-${c.k}"><div class="num">${l.length}<small>本</small></div>
+      <div><b style="color:var(--c)">${c.e} ${c.n}</b>${d?` <span class="gap">${d>0?`多 ${d} 本`:`少 ${-d} 本`}</span>`:" <span class=\"small muted\">剛好</span>"}</div>
+      <ul>${l.map(r=>`<li>${esc(r.b.t)} <span>${esc(NAME[r.b.rec])}</span></li>`).join("")||"<li class=\"muted\">沒有書入選</li>"}</ul></div>`; }).join("");
+  const sorted=[...top].sort((x,y)=>CATS.findIndex(c=>c.k===x.b.cat)-CATS.findIndex(c=>c.k===y.b.cat));
+  return `<div class="panel"><b>前 12 本的類別分布</b>
+    <div class="mix">${sorted.map(r=>`<i class="c-${r.b.cat}"></i>`).join("")}</div>
+    ${rows}
+    <p class="small muted" style="margin-top:6px">三類輪流排 12 個月，每類需要 ${need} 本。名字是推薦人。</p></div>`;
+}
+
+function balance(t, top){
+  const need=Math.round(top.length/3);
+  const bal=CATS.flatMap(c=>t.filter(r=>r.b.cat===c.k).slice(0,need));
+  const adds=bal.filter(r=>!top.includes(r)), drops=top.filter(r=>!bal.includes(r));
+  if(!adds.length) return "";
+  const tiesOf=(r,inSet)=>t.filter(x=>x!==r&&x.b.cat===r.b.cat&&x.score===r.score&&inSet(x));
+  const li=(r,cls,word,ties)=>`<li class="c-${r.b.cat}"><span class="tag ${cls}">${word}</span><span><b style="color:var(--c)">${CATS.find(c=>c.k===r.b.cat).e}</b> ${esc(r.b.t)} <span class="small muted">${esc(NAME[r.b.rec])}</span>${ties.length?`<span class="tienote">⚖️ 跟${ties.map(x=>`《${esc(x.b.t)}》`).join("")}同樣 ⭐${r.score}，要選哪本可以一起討論</span>`:""}</span><span class="sc">${r.rank} 名・⭐${r.score}</span></li>`;
+  return `<div class="panel"><b>如果每類都要剛好 ${need} 本</b>
+    <p class="small muted">少的類別，從後面補該類分數最高的；多的類別，移出該類分數最低的。</p>
+    <div class="swap"><ul>${adds.map(r=>li(r,"add","補上",tiesOf(r,x=>!bal.includes(x)))).join("")}</ul><ul>${drops.map(r=>li(r,"drop","移出",tiesOf(r,x=>bal.includes(x)))).join("")}</ul></div></div>`;
+}
+
+/* ---------- render ---------- */
+function dock(html){ const d=$("#dock"); d.hidden=!html; $("#dockIn").innerHTML=html; }
+function render(){
+  const app=$("#app");
+  $("#top").hidden = !S.me || S.view==="who";
+  if(S.me) $("#meBtn").textContent=NAME[S.me]+" ・切換";
+  document.querySelectorAll("#nav [data-go]").forEach(b=>b.setAttribute("aria-current", String(b.dataset.go===S.view)));
+  if(S.view==="who"){ dock(""); app.innerHTML=vWho(); renderSheet(); return; }
+  app.innerHTML = S.view==="guide"?vGuide():S.view==="results"?vResults():vVote();
+  renderSheet();
+}
+function go(view){ S.view=view; S.open=null; render(); window.scrollTo(0,0); }
+function openBook(id){
+  if(!id||!BY[id]) return;
+  const sc = document.querySelector(".sheet"); const keep = sc ? sc.scrollTop : 0;
+  S.open=id; if(S.view==="vote"){ S.cat=BY[id].cat; store.set("cat",S.cat); } render();
+}
+
+document.addEventListener("click", e=>{
+  const t=e.target.closest("button,.scrim"); if(!t) return;
+  const ds=t.dataset;
+  if("close" in ds){ S.open=null; render(); return; }
+  if(ds.me){ S.me=ds.me; store.set("me",ds.me); S.step=0; go(store.get("guided3")==="1"?"vote":"guide"); return; }
+  if(t.id==="meBtn"){ go("who"); return; }
+  if(ds.go){ if(ds.go==="guide") S.step=0; go(ds.go); return; }
+  if(ds.step){ if(ds.step==="done"){ store.set("guided3","1"); go("vote"); return; }
+    S.step=Math.max(0,Math.min(STEPS-1,S.step+Number(ds.step))); render(); window.scrollTo(0,0); return; }
+  if(ds.cat){ S.cat=ds.cat; store.set("cat",ds.cat); S.open=null; render(); return; }
+  if(ds.open!==undefined){ if(S.view==="guide") return; openBook(ds.open); return; }
+  if(ds.rate){ setRating(ds.rate, Number(ds.r)); return; }
+  if("import" in ds){ doImport(); return; }
+  if("done" in ds){ const v=myVote(); if(ratedCount(S.me)===eligible(S.me).length){ v.done=true; persist(); render(); toast("已送出，謝謝！"); } return; }
+  if("copy" in ds){ const txt=voteText(); const done=()=>{$("#copied").textContent="已複製";};
+    try{ navigator.clipboard.writeText(txt).then(done,()=>{ const p=$("#vt"); p.hidden=false; p.style.whiteSpace="pre-wrap"; const r=document.createRange(); r.selectNodeContents(p); const s=getSelection(); s.removeAllRanges(); s.addRange(r); $("#copied").textContent="已選取，請長按複製"; }); }catch(err){} return; }
+});
+document.addEventListener("keydown", e=>{ if(e.key==="Escape"&&S.open){ S.open=null; render(); } });
+render();
+connect();
+</script>
+</body></html>
